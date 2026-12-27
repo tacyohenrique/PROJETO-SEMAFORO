@@ -28,7 +28,10 @@ exports.login = async (req, res) => {
   try {
   
     const { identifier, password } = req.body;
-    
+    if (typeof identifier !== 'string' || typeof password !== 'string' || !identifier || !password) {
+      return res.status(400).json({ mensagem: 'Usuário (ou e-mail) e senha são obrigatórios.' });
+    }
+
     const sql = 'SELECT * FROM usuarios WHERE username = ? OR email = ?';
     const [users] = await connection.query(sql, [identifier, identifier]);
 
