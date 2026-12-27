@@ -36,7 +36,7 @@ exports.salvarDados = async (req, res) => {
       return res.status(400).json({ status: 'erro', ...problema });
     }
     // Só grava se a sala existir.
-    const sql = 'INSERT INTO leituras_som (sala_id, decibeis) SELECT id, ? FROM salas WHERE id = ?';
+    const sql = 'INSERT INTO leituras_som (sala_id, decibeis) SELECT id, ? FROM salas WHERE id = ? AND arquivada_em IS NULL';
     const [resultado] = await connection.query(sql, [decibeis, salaId]);
     if (resultado.affectedRows === 0) {
       return res.status(404).json({ status: 'erro', campo: 'salaId', mensagem: 'Sala não encontrada.' });
@@ -56,6 +56,7 @@ exports.buscarStatusAtual = async (req, res) => {
       FROM salas s
       LEFT JOIN leituras_som l
         ON l.id = (SELECT MAX(id) FROM leituras_som WHERE sala_id = s.id)
+      WHERE s.arquivada_em IS NULL
       ORDER BY s.id;
     `;
     const [leituras] = await connection.query(sql);

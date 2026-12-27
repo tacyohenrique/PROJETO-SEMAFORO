@@ -4,6 +4,7 @@ const salaController = require('../controllers/salaController');
 const checarAutenticacao = require('../middlewares/authMiddleware');
 
 router.use(checarAutenticacao);
+router.param('id', salaController.conferirId);
 
 router.get('/', salaController.listarSalas);        
 router.post('/', salaController.criarSala);          

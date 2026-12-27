@@ -7,6 +7,17 @@ const { banco } = require('../src/config');
 
 const ler = arquivo => fs.readFileSync(path.join(__dirname, arquivo), 'utf8');
 
+// Quem já tinha a tabela de salas ganha a coluna nova sem perder nada.
+async function acertarBancoAntigo(conexao, database) {
+  const [colunas] = await conexao.query(
+    "SELECT 1 FROM information_schema.columns WHERE table_schema = ? AND table_name = 'salas' AND column_name = 'arquivada_em'",
+    [database]
+  );
+  if (colunas.length === 0) {
+    await conexao.query('ALTER TABLE salas ADD COLUMN arquivada_em TIMESTAMP NULL DEFAULT NULL');
+  }
+}
+
 async function criar({ exemplo }) {
   const { database, ...acesso } = banco;
   const conexao = await mysql.createConnection({ ...acesso, multipleStatements: true });
@@ -14,6 +25,7 @@ async function criar({ exemplo }) {
     await conexao.query('CREATE DATABASE IF NOT EXISTS ?? CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci', [database]);
     await conexao.query('USE ??', [database]);
     await conexao.query(ler('estrutura.sql'));
+    await acertarBancoAntigo(conexao, database);
     console.log(`Tabelas prontas no banco ${database}.`);
 
     if (!exemplo) return;
