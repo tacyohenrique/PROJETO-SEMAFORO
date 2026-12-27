@@ -7,15 +7,34 @@ function getStatusDoRuido(decibeis) {
   return 'Calmo';
 }
 
+// Do silêncio ao limite de dor. Fora disso, o microfone está com defeito.
+const DECIBEIS_MINIMO = 0;
+const DECIBEIS_MAXIMO = 130;
+
+function problemaNaLeitura({ salaId, decibeis }) {
+  if (!Number.isSafeInteger(salaId) || salaId < 1) {
+    return { campo: 'salaId', mensagem: 'salaId precisa ser o número de uma sala.' };
+  }
+  if (typeof decibeis !== 'number' || decibeis < DECIBEIS_MINIMO || decibeis > DECIBEIS_MAXIMO) {
+    return { campo: 'decibeis', mensagem: `decibeis precisa ser um número de ${DECIBEIS_MINIMO} a ${DECIBEIS_MAXIMO}.` };
+  }
+  return null;
+}
+
 exports.salvarDados = async (req, res) => {
   try {
     const { salaId, decibeis } = req.body;
-    if (salaId === undefined || decibeis === undefined) {
-      return res.status(400).json({ mensagem: 'Dados incompletos.' });
+    const problema = problemaNaLeitura({ salaId, decibeis });
+    if (problema) {
+      return res.status(400).json({ status: 'erro', ...problema });
     }
-    const sql = 'INSERT INTO leituras_som (sala_id, decibeis) VALUES (?, ?)';
-    await connection.query(sql, [salaId, decibeis]);
-    res.status(201).json({ status: 'sucesso', dadosRecebidos: req.body });
+    // Só grava se a sala existir.
+    const sql = 'INSERT INTO leituras_som (sala_id, decibeis) SELECT id, ? FROM salas WHERE id = ?';
+    const [resultado] = await connection.query(sql, [decibeis, salaId]);
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ status: 'erro', campo: 'salaId', mensagem: 'Sala não encontrada.' });
+    }
+    res.status(201).json({ status: 'sucesso', dadosRecebidos: { salaId, decibeis } });
   } catch (err) {
     console.error("ERRO AO SALVAR:", err);
     res.status(500).json({ status: 'erro', mensagem: 'Falha ao salvar.' });
