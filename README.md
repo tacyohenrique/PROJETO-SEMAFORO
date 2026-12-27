@@ -1,5 +1,7 @@
 # Semáforo Sensorial de Sala de Aula - Back-end
 
+**Português** · [English](README.en.md)
+
 Este é o repositório oficial do back-end para o projeto Semáforo Sensorial, desenvolvido pela equipe da ETE Advogado José David Gil Rodrigues. O servidor é construído com Node.js, Express e MySQL. 
 
 O objetivo é criar uma solução de IoT para monitorar os níveis de ruído em salas de aula, promovendo a inclusão de estudantes com hipersensibilidade sensorial, como os que estão no espectro autista (TEA). 
@@ -13,7 +15,7 @@ O objetivo é criar uma solução de IoT para monitorar os níveis de ruído em 
 2.  **Instalação:**
     ```bash
     # Clone o repositório
-    git clone [https://github.com/Thz081/PROJETO-SEMAFORO.git](https://github.com/Thz081/PROJETO-SEMAFORO.git)
+    git clone https://github.com/tacyohenrique/PROJETO-SEMAFORO.git
 
     # Entre na pasta do projeto
     cd PROJETO-SEMAFORO
