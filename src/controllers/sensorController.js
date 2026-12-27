@@ -1,10 +1,17 @@
 const connection = require('../database/db');
+const { minutosSemSinal } = require('../config');
 
 function getStatusDoRuido(decibeis) {
   if (decibeis > 80) return 'Preocupante';
   if (decibeis > 65) return 'Moderado';
   if (decibeis > 50) return 'Normal';
   return 'Calmo';
+}
+
+function getSituacao({ decibeis, segundos_desde_leitura }) {
+  if (decibeis === null || decibeis === undefined) return 'Sem sinal';
+  if (segundos_desde_leitura > minutosSemSinal * 60) return 'Sem sinal';
+  return getStatusDoRuido(decibeis);
 }
 
 // Do silêncio ao limite de dor. Fora disso, o microfone está com defeito.
@@ -44,17 +51,18 @@ exports.salvarDados = async (req, res) => {
 exports.buscarStatusAtual = async (req, res) => {
   try {
     const sql = `
-      SELECT l.*, s.nome_sala, s.logo_url 
-      FROM leituras_som l
-      JOIN salas s ON l.sala_id = s.id
-      WHERE l.id IN (SELECT MAX(id) FROM leituras_som GROUP BY sala_id)
-      ORDER BY l.sala_id;
+      SELECT l.id, s.id AS sala_id, l.decibeis, l.data_hora, s.nome_sala, s.logo_url,
+             TIMESTAMPDIFF(SECOND, l.data_hora, NOW()) AS segundos_desde_leitura
+      FROM salas s
+      LEFT JOIN leituras_som l
+        ON l.id = (SELECT MAX(id) FROM leituras_som WHERE sala_id = s.id)
+      ORDER BY s.id;
     `;
     const [leituras] = await connection.query(sql);
     
     const leiturasComStatus = leituras.map(leitura => ({
       ...leitura,
-      status: getStatusDoRuido(leitura.decibeis)
+      status: getSituacao(leitura)
     }));
 
     res.status(200).json(leiturasComStatus);

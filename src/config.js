@@ -12,6 +12,7 @@ const porta = numero(process.env.PORT, 3000);
 module.exports = {
   porta,
   urlSite: (process.env.URL_SITE || `http://localhost:${porta}`).replace(/\/+$/, ''),
+  minutosSemSinal: numero(process.env.MINUTOS_SEM_SINAL, 5),
   banco: {
     host: process.env.BANCO_HOST || 'localhost',
     port: numero(process.env.BANCO_PORTA, 3306),
