@@ -3,11 +3,15 @@ const session = require('express-session');
 const sensorRoutes = require('./routes/sensorRoutes');
 const authRoutes = require('./routes/authRoutes'); 
 const salaRoutes = require('./routes/salaRoutes');
+const saudeController = require('./controllers/saudeController');
 
 const app = express();
 
 app.use(express.json());
 app.use(express.static('public'));
+
+// Antes da sessão: quem monitora não precisa de cookie.
+app.get('/api/saude', saudeController.verificar);
 
 app.use(session({
   secret: 'o-segredo-do-semaforo-sensorial-que-ninguem-sabe',
