@@ -1,7 +1,7 @@
 {
-  "name": "backend---do-zero",
+  "name": "semaforo-sensorial",
   "version": "1.0.0",
-  "description": "",
+  "description": "API do Semáforo Sensorial: recebe o ruído das salas e mostra a situação de cada uma",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
