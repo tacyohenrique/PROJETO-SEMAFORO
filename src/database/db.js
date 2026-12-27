@@ -1,11 +1,7 @@
 const mysql = require('mysql2');
+const { banco } = require('../config');
 
-const connection = mysql.createConnection({
-  host: 'localhost',
-  user: 'root',
-  password: '',
-  database: 'projeto_semaforo_db' 
-});
+const connection = mysql.createConnection(banco);
 
 connection.connect((err) => {
   if (err) {

@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { urlSite } = require('../config');
 
 const transporter = nodemailer.createTransport({
   service: 'gmail',
@@ -10,7 +11,7 @@ const transporter = nodemailer.createTransport({
 
 
 async function enviarEmailRecuperacao(emailDestino, token) {
-  const resetLink = `http://localhost:3000/reset-password.html?token=${token}`;
+  const resetLink = `${urlSite}/reset-password.html?token=${token}`;
 
   const mailOptions = {
     from: `"Semáforo Sensorial" <${process.env.EMAIL_USER}>`, 
