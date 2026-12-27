@@ -22,7 +22,7 @@ function problemaNaLeitura({ salaId, decibeis }) {
   if (!Number.isSafeInteger(salaId) || salaId < 1) {
     return { campo: 'salaId', mensagem: 'salaId precisa ser o número de uma sala.' };
   }
-  if (typeof decibeis !== 'number' || decibeis < DECIBEIS_MINIMO || decibeis > DECIBEIS_MAXIMO) {
+  if (!Number.isFinite(decibeis) || decibeis < DECIBEIS_MINIMO || decibeis > DECIBEIS_MAXIMO) {
     return { campo: 'decibeis', mensagem: `decibeis precisa ser um número de ${DECIBEIS_MINIMO} a ${DECIBEIS_MAXIMO}.` };
   }
   return null;
