@@ -14,6 +14,18 @@ jobs:
   verificar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,5 +38,9 @@ jobs:
       - name: Conferir a sintaxe do servidor
         run: |
           node --check server.js
-          find src -name '*.js' -print0 | xargs -0 -n1 node --check
+          find src banco -name '*.js' -print0 | xargs -0 -n1 node --check
       - run: npm test
+      - name: Testar com o MySQL
+        run: npm run test:banco
+        env:
+          BANCO_HOST: 127.0.0.1
