@@ -6,7 +6,9 @@
   "type": "commonjs",
   "scripts": {
     "test": "node --test",
-    "start": "node server.js"
+    "start": "node server.js",
+    "banco": "node banco/criar.js",
+    "banco:exemplo": "node banco/criar.js --exemplo"
   },
   "keywords": [],
   "author": "",
