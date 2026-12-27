@@ -43,8 +43,12 @@ async function criar({ exemplo }) {
   }
 }
 
-criar({ exemplo: process.argv.includes('--exemplo') }).catch(erro => {
-  console.error(`Não deu para preparar o banco: ${erro.message || erro.code}`);
-  console.error('Confira se o MySQL está ligado e se o .env tem o endereço, o usuário e a senha certos.');
-  process.exitCode = 1;
-});
+module.exports = criar;
+
+if (require.main === module) {
+  criar({ exemplo: process.argv.includes('--exemplo') }).catch(erro => {
+    console.error(`Não deu para preparar o banco: ${erro.message || erro.code}`);
+    console.error('Confira se o MySQL está ligado e se o .env tem o endereço, o usuário e a senha certos.');
+    process.exitCode = 1;
+  });
+}

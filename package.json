@@ -8,7 +8,8 @@
     "test": "node --test",
     "start": "node server.js",
     "banco": "node banco/criar.js",
-    "banco:exemplo": "node banco/criar.js --exemplo"
+    "banco:exemplo": "node banco/criar.js --exemplo",
+    "test:banco": "node test/api.integracao.test.js --com-banco"
   },
   "keywords": [],
   "author": "",
