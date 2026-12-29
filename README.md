@@ -36,9 +36,9 @@ O objetivo é criar uma solução de IoT para monitorar os níveis de ruído em 
 
 ### Preparação do banco e acesso
 
-Após criar as tabelas base (SS-009), aplique uma vez src/database/ss-acesso.sql em uma cópia de segurança validada. Confira os índices únicos existentes e resolva duplicatas antes. A migração invalida links antigos de recuperação. Configure DB_HOST, DB_USER, DB_PASSWORD e DB_NAME no .env. Gere SESSION_SECRET com 32 bytes aleatórios e use o mesmo segredo em todas as instâncias. Defina TRUST_PROXY=1 apenas atrás de um proxy HTTPS confiável que sobrescreve X-Forwarded-Proto.
+Após criar as tabelas base (SS-009), aplique uma vez src/database/ss-acesso.sql em uma cópia de segurança validada. O schema do SS-009 já inclui os índices únicos de e-mail, usuário e token. A migração invalida links antigos de recuperação. Configure DB_HOST, DB_USER, DB_PASSWORD e DB_NAME no .env. Gere SESSION_SECRET com 32 bytes aleatórios e use o mesmo segredo em todas as instâncias. Defina TRUST_PROXY=1 apenas atrás de um proxy HTTPS confiável que sobrescreve X-Forwarded-Proto.
 
-Em banco vazio, execute npm run admin com ADMIN_EMAIL, ADMIN_USERNAME e ADMIN_PASSWORD no ambiente. Use 12 caracteres ou mais e até 72 bytes. Remova as variáveis após o cadastro. Para novos usuários faça login primeiro. Sessões expiram em 8 horas. Limpe periodicamente as linhas vencidas com DELETE FROM sessoes WHERE expira <= NOW().
+Em banco sem usuários, execute npm run admin com ADMIN_EMAIL, ADMIN_USERNAME e ADMIN_PASSWORD no ambiente. Use 12 caracteres ou mais e até 72 bytes. Remova as variáveis após o cadastro. Para novos usuários faça login primeiro. Sessões expiram em 8 horas. Limpe periodicamente as linhas vencidas com DELETE FROM sessoes WHERE expira <= NOW().
 
 Execute npm run sensor -- esp32-a 1 para emitir a chave do sensor da sala 1. Repita com o mesmo identificador para trocar a chave. Guarde a saída em local seguro e envie via HTTPS no cabeçalho X-Sensor-Key. Cadastre chaves separadas para cada sala usada em teste.http. Troque qualquer senha real usada nos exemplos antigos.
 

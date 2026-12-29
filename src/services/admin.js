@@ -9,7 +9,7 @@ function senhaValida(password) {
 async function criarAdmin({ email, username, password }, primeira = false) {
   if (typeof email !== 'string' || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email) ||
       email.length > 254 || typeof username !== 'string' || !username.trim() ||
-      username.length > 64 || username.includes('@') || !senhaValida(password)) {
+      username.length > 60 || username.includes('@') || !senhaValida(password)) {
     return 'Informe e-mail válido, usuário sem @ e senha de 12 caracteres a 72 bytes.';
   }
 
