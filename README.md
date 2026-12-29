@@ -1,5 +1,7 @@
 # Semáforo Sensorial de Sala de Aula: API
 
+**Português** · [English](README.en.md)
+
 API do Semáforo Sensorial, projeto da equipe da ETE Advogado José David Gil Rodrigues. Um sensor mede o ruído da sala, a API guarda a leitura e diz se o ambiente está calmo ou barulhento demais.
 
 O objetivo é ajudar na inclusão de estudantes com hipersensibilidade sensorial, como os que estão no espectro autista (TEA).
@@ -254,3 +256,5 @@ curl -b cookies.txt http://localhost:3000/api/auth/logout
 ```json
 { "mensagem": "Logout realizado com sucesso." }
 ```
+
+[Trello público](https://trello.com/b/1TB6IHrt)
