@@ -1,253 +1,260 @@
-# Classroom noise indicator — Backend
+# Classroom Noise Indicator: API
 
 [Português](README.md) · **English**
 
-Node.js, Express and MySQL backend developed by the ETE Advogado José David Gil Rodrigues team. This IoT project monitors classroom noise to support students with sensory sensitivities.
+API of the Classroom Noise Indicator, built by the ETE Advogado José David Gil Rodrigues team. A sensor measures the room noise, and the API stores the reading and tells whether the room is calm or too loud.
 
-## Local setup
+The goal is to support students with sensory sensitivities, such as those on the autism spectrum.
 
-Install Node.js and start MySQL, for example through XAMPP with Apache and MySQL enabled.
+Built with Node.js, Express and MySQL. The API answers in Portuguese, so the examples keep the original messages.
 
-```bash
-    # Clone the repository
-    git clone https://github.com/tacyohenrique/PROJETO-SEMAFORO.git
+## Run locally
 
-    # Open the project directory
-    cd PROJETO-SEMAFORO
-
-    # Install dependencies
-    npm install
-```
+You need Node.js 22 or newer and a running MySQL or MariaDB. XAMPP works: open its panel and start MySQL.
 
 ```bash
-    # Start the server
-    node server.js
+git clone https://github.com/tacyohenrique/PROJETO-SEMAFORO.git
+cd PROJETO-SEMAFORO
+npm ci
+cp .env.example .env
+npm run banco:exemplo
+npm start
 ```
 
-The server runs at `http://localhost:3000`.
+The API runs at `http://localhost:3000`. To check it, open `http://localhost:3000/api/status-atual` in the browser: 12 sample rooms show up. Sample readings are valid for 5 minutes. After that, rooms become "Sem sinal" (no signal) until a new reading arrives.
 
-## API reference
+| Command | What it does |
+| --- | --- |
+| `npm run banco` | Creates the database and any missing tables, without touching existing data |
+| `npm run banco:exemplo` | Does the same and adds 12 rooms with made-up readings, if there are no rooms yet |
+| `npm start` | Starts the API |
+| `npm test` | Quick tests, no database |
+| `npm run test:banco` | Tests against the MySQL set in `.env`. Creates a separate database and drops it at the end |
 
-All endpoints use the `/api` prefix. JSON examples retain the original response keys and messages.
+### Configuration
 
-### `POST /api/dados-sensor`
+Lives in `.env`, which is not sent to GitHub.
 
-Save an ESP32 noise reading. Public. Request and 201 response.
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `PORT` | API port | `3000` |
+| `URL_SITE` | Address used in the password reset email link | `http://localhost:3000` |
+| `MINUTOS_SEM_SINAL` | Minutes without readings before a room becomes "Sem sinal" | `5` |
+| `BANCO_HOST`, `BANCO_PORTA` | Where MySQL runs | `localhost`, `3306` |
+| `BANCO_USUARIO`, `BANCO_SENHA` | MySQL access | `root`, no password |
+| `BANCO_NOME` | Database name | `projeto_semaforo_db` |
+| `EMAIL_USER`, `EMAIL_PASS` | Gmail account that sends the reset email, with an app password | The email is not sent |
 
-```json
-    {
-      "salaId": 1,
-      "decibeis": 75.25
-    }
-```
+## Routes
 
-```json
-    {
-      "status": "sucesso",
-      "dadosRecebidos": {
-        "salaId": 1,
-        "decibeis": 75.25
-      }
-    }
-```
+The examples use `curl` on Linux, macOS or Git Bash. `cookies.txt` keeps the session, so run the sign-up and login examples first.
 
-### `GET /api/status-atual`
+| Route | Login required? | What it does |
+| --- | --- | --- |
+| `GET /api/saude` | No | Tells whether the API and the database respond |
+| `POST /api/dados-sensor` | No | Receives a sensor reading |
+| `GET /api/status-atual` | No | Status of each room |
+| `GET /api/historico/sala/:salaId` | Yes | Under construction: does not respond yet |
+| `GET /api/analise/sala/:salaId` | Yes | Under construction: does not respond yet |
+| `POST /api/auth/register` | No | Creates the account |
+| `POST /api/auth/login` | No | Logs in |
+| `GET /api/auth/checar-login` | Yes | Shows who is logged in |
+| `GET /api/auth/logout` | No | Logs out |
+| `POST /api/auth/forgot-password` | No | Sends the password reset link |
+| `POST /api/auth/reset-password` | No | Sets a new password with the code from the link |
+| `GET /api/salas` | Yes | Lists the rooms |
+| `POST /api/salas` | Yes | Creates a room |
+| `GET /api/salas/:id` | Yes | Shows one room |
+| `PUT /api/salas/:id` | Yes | Changes the name, the logo or both |
+| `DELETE /api/salas/:id` | Yes | Deletes the room, or archives it if it has readings |
 
-Latest readings by room. Authentication required.
+Every error is returned as JSON, with the reason in `mensagem`:
 
-```json
-    [
-      {
-        "id": 482,
-        "sala_id": 1,
-        "decibeis": "65.50",
-        "data_hora": "2025-10-07T21:30:00.000Z",
-        "nome_sala": "1° A ADM | SPARTTA",
-        "logo_url": "/logos/sala 1.png",
-        "status": "Moderado"
-      },
-      {
-        "id": 483,
-        "sala_id": 2,
-        "decibeis": "82.10",
-        "data_hora": "2025-10-07T21:30:05.000Z",
-        "nome_sala": "1° B ADM | ELECTRA",
-        "logo_url": "/logos/sala 2.png",
-        "status": "Preocupante"
-      }
-    ]
-```
+| Code | When |
+| --- | --- |
+| `400` | A field is missing, a value is invalid or the JSON is malformed |
+| `401` | Login required, or wrong username or password |
+| `404` | The room or route does not exist |
+| `500` | Server or database failure |
 
-### `GET /api/historico/sala/:salaId`
+### Health
 
-Last 100 readings for one room. Authentication required.
-
-```json
-    [
-      {
-        "amplitude_ruido": 85,
-        "data_hora": "2025-10-07T22:10:00.000Z"
-      },
-      {
-        "amplitude_ruido": 92,
-        "data_hora": "2025-10-07T22:09:50.000Z"
-      }
-    ]
-```
-
-### `GET /api/analise/sala/:salaId`
-
-Room metrics based on the full history. Authentication required.
-
-```json
-    {
-      "mediaRuido": "78",
-      "picoRuido": 112,
-      "contagemPreocupante": 15,
-      "periodoMaisAgitado": "Tarde"
-    }
-```
-
-### `POST /api/auth/register`
-
-Create an administrator. Request and 201 response.
-
-```json
-    {
-      "username": "novo_admin",
-      "password": "senha_forte_123"
-    }
+```bash
+curl http://localhost:3000/api/saude
 ```
 
 ```json
-    {
-      "mensagem": "Usuário registrado com sucesso!"
-    }
+{ "api": "ok", "banco": "ok" }
 ```
 
-### `POST /api/auth/login`
+If the database does not respond, it returns `503` with `"banco": "sem resposta"`. The API reconnects by itself once the database is back.
 
-Start a session. Request and success response.
+### Sensor readings
 
-```json
-    {
-      "username": "admin",
-      "password": "senha123"
-    }
-```
+`decibeis` goes from 0 to 130 and the room must exist. Both fields are numbers, without quotes.
 
-```json
-    {
-      "mensagem": "Login realizado com sucesso! Bem-vindo, admin!"
-    }
-```
-
-### `GET /api/salas`
-
-List rooms by ID. All room management routes require authentication.
-
-```json
-    [
-      { "id": 1, "nome_sala": "1° A ADM | SPARTTA", "logo_url": "/logos/sala 1.png" },
-      { "id": 2, "nome_sala": "1° B ADM | ELECTRA", "logo_url": "/logos/sala 2.png" }
-    ]
-```
-
-### `POST /api/salas`
-
-Create a room. Request and 201 response.
-
-```json
-    {
-      "nome_sala": "3° C DS | VIKINGS",
-      "logo_url": "/logos/sala13.png"
-    }
+```bash
+curl -X POST http://localhost:3000/api/dados-sensor \
+  -H "Content-Type: application/json" \
+  -d '{ "salaId": 1, "decibeis": 75.25 }'
 ```
 
 ```json
-    {
-      "id": 13,
-      "nome_sala": "3° C DS | VIKINGS",
-      "logo_url": "/logos/sala13.png"
-    }
+{ "status": "sucesso", "dadosRecebidos": { "salaId": 1, "decibeis": 75.25 } }
 ```
 
-### `PUT /api/salas/:id`
-
-Update the room name or logo URL.
+A rejected reading says which field is wrong:
 
 ```json
-    {
-      "nome_sala": "3° C DS | VIKINGS (ATUALIZADO)",
-      "logo_url": "/logos/vikings_novo.png"
-    }
+{ "status": "erro", "campo": "decibeis", "mensagem": "decibeis precisa ser um número de 0 a 130." }
+```
+
+### Room status
+
+```bash
+curl http://localhost:3000/api/status-atual
 ```
 
 ```json
-    { "mensagem": "Sala atualizada com sucesso." }
+[
+  {
+    "id": 13,
+    "sala_id": 1,
+    "decibeis": "75.25",
+    "data_hora": "2026-12-27T08:10:00.000Z",
+    "nome_sala": "Spartta",
+    "logo_url": "/logos/sala 1.png",
+    "segundos_desde_leitura": 4,
+    "status": "Moderado"
+  }
+]
 ```
 
-### `DELETE /api/salas/:id`
+| `status` | When |
+| --- | --- |
+| `Calmo` | Calm: up to 50 dB |
+| `Normal` | Normal: above 50, up to 65 dB |
+| `Moderado` | Moderate: above 65, up to 80 dB |
+| `Preocupante` | Concerning: above 80 dB |
+| `Sem sinal` | No signal: the last reading is older than `MINUTOS_SEM_SINAL`, or the room never sent one |
 
-Permanently delete a room.
+For a room that never sent a reading, `id`, `decibeis`, `data_hora` and `segundos_desde_leitura` are `null`.
 
-```json
-    { "mensagem": "Sala deletada com sucesso." }
-```
+### Account and login
 
-### `GET /api/auth/logout`
+Create the account:
 
-Invalidate the session cookie.
-
-```json
-    { "mensagem": "Logout realizado com sucesso." }
-```
-
-### `GET /api/auth/checar-login`
-
-Check the active session. Examples show success and HTTP 401.
-
-```json
-    {
-      "status": "autenticado",
-      "userId": 5,
-      "username": "admin"
-    }
-```
-
-```json
-    { "mensagem": "Acesso não autorizado. Faça o login primeiro." }
-```
-
-### `POST /api/auth/forgot-password`
-
-Request a reset link by email. The response is generic to protect account privacy.
-
-```json
-    { "email": "usuario_cadastrado@exemplo.com" }
+```bash
+curl -X POST http://localhost:3000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{ "email": "equipe@exemplo.invalid", "username": "equipe", "password": "troque-esta-senha" }'
 ```
 
 ```json
-    { "mensagem": "Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha." }
+{ "mensagem": "Usuário registrado com sucesso!" }
 ```
 
-### `POST /api/auth/reset-password`
+Log in. `identifier` accepts the username or the email:
 
-Submit the email token and a new password. The server checks validity and expiry.
-
-```json
-    {
-      "token": "token_secreto_recebido_no_email",
-      "newPassword": "novaSenhaSuperSegura123"
-    }
+```bash
+curl -c cookies.txt -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{ "identifier": "equipe", "password": "troque-esta-senha" }'
 ```
 
 ```json
-    { "mensagem": "Senha redefinida com sucesso!" }
+{ "mensagem": "Login realizado com sucesso! Bem-vindo, equipe!" }
 ```
 
-## Test readings
+Check who is logged in:
 
-Use Node.js 22. Run `npm ci` and `npm test` at the root. Tests mock the database and cover transitions at 50, 65 and 80 dB, empty rooms and query failures. GitHub Actions also checks server syntax.
+```bash
+curl -b cookies.txt http://localhost:3000/api/auth/checar-login
+```
+
+```json
+{ "status": "autenticado", "userId": 1, "username": "equipe" }
+```
+
+### Rooms
+
+Create. The name can have up to 100 characters and the logo is optional:
+
+```bash
+curl -b cookies.txt -X POST http://localhost:3000/api/salas \
+  -H "Content-Type: application/json" \
+  -d '{ "nome_sala": "Vikings", "logo_url": "/logos/vikings.png" }'
+```
+
+```json
+{ "id": 13, "nome_sala": "Vikings", "logo_url": "/logos/vikings.png" }
+```
+
+List all rooms or see one:
+
+```bash
+curl -b cookies.txt http://localhost:3000/api/salas
+curl -b cookies.txt http://localhost:3000/api/salas/13
+```
+
+Edit. Only the fields you send change:
+
+```bash
+curl -b cookies.txt -X PUT http://localhost:3000/api/salas/13 \
+  -H "Content-Type: application/json" \
+  -d '{ "nome_sala": "Vikings 2027" }'
+```
+
+```json
+{ "mensagem": "Sala atualizada com sucesso." }
+```
+
+Delete:
+
+```bash
+curl -b cookies.txt -X DELETE http://localhost:3000/api/salas/13
+```
+
+```json
+{ "mensagem": "Sala deletada com sucesso." }
+```
+
+If the room already has readings, it is archived: it leaves the lists and stops receiving data, but its history stays in the database.
+
+### Reset the password
+
+Request the link, valid for 1 hour. It needs `EMAIL_USER` and `EMAIL_PASS` in `.env`. The link opens `reset-password.html` at `URL_SITE`, a page that is not in this repository yet:
+
+```bash
+curl -X POST http://localhost:3000/api/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -d '{ "email": "equipe@exemplo.invalid" }'
+```
+
+```json
+{ "mensagem": "Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha." }
+```
+
+Use the code from the link:
+
+```bash
+curl -X POST http://localhost:3000/api/auth/reset-password \
+  -H "Content-Type: application/json" \
+  -d '{ "token": "codigo-recebido-no-email", "newPassword": "outra-senha-forte" }'
+```
+
+```json
+{ "mensagem": "Senha redefinida com sucesso!" }
+```
+
+### Log out
+
+```bash
+curl -b cookies.txt http://localhost:3000/api/auth/logout
+```
+
+```json
+{ "mensagem": "Logout realizado com sucesso." }
+```
 
 [Public Trello board](https://trello.com/b/1TB6IHrt)
