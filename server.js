@@ -1,7 +1,6 @@
-require('dotenv').config({ quiet: true });
+const { porta } = require('./src/config');
 const app = require('./src/app');
-const PORTA = 3000;
 
-app.listen(PORTA, () => {
-  console.log(`  SERVIDOR NO AR NA PORTA ${PORTA}`);
+app.listen(porta, () => {
+  console.log(`  SERVIDOR NO AR NA PORTA ${porta}`);
 });

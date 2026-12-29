@@ -10,7 +10,7 @@ async function emitirChave() {
   const key = crypto.randomBytes(32).toString('hex');
   const hash = crypto.createHash('sha256').update(key).digest();
   const [result] = await db.query(`INSERT INTO sensores (id, sala_id, chave_hash)
-    SELECT ?, id, ? FROM salas WHERE id = ?
+    SELECT ?, id, ? FROM salas WHERE id = ? AND arquivada_em IS NULL
     ON DUPLICATE KEY UPDATE sala_id = ?, chave_hash = ?`, [id, hash, sala, sala, hash]);
   if (!result.affectedRows) throw new Error('Sala inexistente.');
   console.log(key);
