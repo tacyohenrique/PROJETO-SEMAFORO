@@ -6,7 +6,9 @@
   "type": "commonjs",
   "scripts": {
     "test": "node --test",
-    "start": "node server.js"
+    "start": "node server.js",
+    "admin": "node src/primeiroAdmin.js",
+    "sensor": "node src/sensor.js"
   },
   "keywords": [],
   "author": "",

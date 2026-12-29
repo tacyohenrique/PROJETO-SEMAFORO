@@ -26,6 +26,7 @@ O objetivo é criar uma solução de IoT para monitorar os níveis de ruído em 
 
 3.  **Execução:**
     ```bash
+    # Configure o banco e o segredo conforme a seção abaixo
     # Inicie o servidor
     node server.js
     ```
@@ -33,61 +34,15 @@ O objetivo é criar uma solução de IoT para monitorar os níveis de ruído em 
 
 ---
 
-## Documentação da API
+### Preparação do banco e acesso
 
-Todas as rotas da API são prefixadas com `/api`.
+Após criar as tabelas base (SS-009), aplique uma vez src/database/ss-acesso.sql em uma cópia de segurança validada. Confira os índices únicos existentes e resolva duplicatas antes. A migração invalida links antigos de recuperação. Configure DB_HOST, DB_USER, DB_PASSWORD e DB_NAME no .env. Gere SESSION_SECRET com 32 bytes aleatórios e use o mesmo segredo em todas as instâncias. Defina TRUST_PROXY=1 apenas atrás de um proxy HTTPS confiável que sobrescreve X-Forwarded-Proto.
 
-### Rotas de Dados do Sensor
+Em banco vazio, execute npm run admin com ADMIN_EMAIL, ADMIN_USERNAME e ADMIN_PASSWORD no ambiente. Use 12 caracteres ou mais e até 72 bytes. Remova as variáveis após o cadastro. Para novos usuários faça login primeiro. Sessões expiram em 8 horas. Limpe periodicamente as linhas vencidas com DELETE FROM sessoes WHERE expira <= NOW().
 
-#### `POST /api/dados-sensor`
-* **Descrição:** Usada pelo dispositivo (ESP32) para enviar uma nova leitura de ruído para ser salva no banco de dados.
-* **Protegida?** Não.
-* **Corpo da Requisição (JSON):**
-    ```json
-    {
-      "salaId": 1,
-      "decibeis": 75.25
-    }
-    ```
-* **Exemplo de Resposta (JSON) - Sucesso (201 Created):**
-    ```json
-    {
-      "status": "sucesso",
-      "dadosRecebidos": {
-        "salaId": 1,
-        "decibeis": 75.25
-      }
-    }
-    ```
+Execute npm run sensor -- esp32-a 1 para emitir a chave do sensor da sala 1. Repita com o mesmo identificador para trocar a chave. Guarde a saída em local seguro e envie via HTTPS no cabeçalho X-Sensor-Key. Cadastre chaves separadas para cada sala usada em teste.http. Troque qualquer senha real usada nos exemplos antigos.
 
-#### `GET /api/status-atual`
-* **Descrição:** Busca a última leitura de ruído registrada para cada sala. Ideal para a página principal do dashboard.
-* **Protegida?** Sim (precisa estar logado).
-* **Exemplo de Resposta (JSON) - Sucesso (200 OK):**
-    ```json
-    [
-      {
-        "id": 482,
-        "sala_id": 1,
-        "decibeis": "65.50",
-        "data_hora": "2025-10-07T21:30:00.000Z",
-        "nome_sala": "1° A ADM | SPARTTA",
-        "logo_url": "/logos/sala 1.png",
-        "status": "Moderado"
-      },
-      {
-        "id": 483,
-        "sala_id": 2,
-        "decibeis": "82.10",
-        "data_hora": "2025-10-07T21:30:05.000Z",
-        "nome_sala": "1° B ADM | ELECTRA",
-        "logo_url": "/logos/sala 2.png",
-        "status": "Preocupante"
-      }
-    ]
-    ```
-
----
+O histórico usa decibeis e data_hora. A análise considera todas as leituras, conta valores acima de 80 dB e usa a maior média por período no horário do banco. Os períodos começam às 0h, 6h, 12h e 18h. Sala vazia retorna [] no histórico e uma mensagem na análise. Sala inexistente retorna 404.
 
 ## Documentação da API
 
@@ -96,8 +51,8 @@ Todas as rotas da API são prefixadas com `/api`.
 ### Rotas de Dados do Sensor
 
 #### `POST /api/dados-sensor`
-* **Descrição:** Usada pelo dispositivo (ESP32) para enviar uma nova leitura de ruído para ser salva no banco de dados.
-* **Protegida?** Não.
+* **Descrição:** Recebe leituras do ESP32.
+* **Protegida?** Sim, pelo cabeçalho X-Sensor-Key.
 * **Corpo da Requisição (JSON):**
     ```json
     {
@@ -118,7 +73,7 @@ Todas as rotas da API são prefixadas com `/api`.
 
 #### `GET /api/status-atual`
 * **Descrição:** Busca a última leitura de ruído registrada para cada sala. Rota principal para alimentar o dashboard.
-* **Protegida?** Sim. Requer autenticação.
+* **Protegida?** Não.
 * **Exemplo de Resposta (JSON) - Sucesso (200 OK):**
     ```json
     [
@@ -141,11 +96,11 @@ Todas as rotas da API são prefixadas com `/api`.
     ```json
     [
       {
-        "amplitude_ruido": 85,
+        "decibeis": 85,
         "data_hora": "2025-10-07T22:10:00.000Z"
       },
       {
-        "amplitude_ruido": 92,
+        "decibeis": 92,
         "data_hora": "2025-10-07T22:09:50.000Z"
       }
     ]
@@ -167,13 +122,14 @@ Todas as rotas da API são prefixadas com `/api`.
 ### Rotas de Autenticação (`/api/auth`)
 
 #### `POST /api/auth/register`
-* **Descrição:** Cria um novo usuário administrador no sistema.
-* **Protegida?** Não.
+* **Descrição:** Cria um administrador. E-mail e usuário repetidos retornam 409.
+* **Protegida?** Sim.
 * **Corpo da Requisição (JSON):**
     ```json
     {
+      "email": "novo@example.invalid",
       "username": "novo_admin",
-      "password": "senha_forte_123"
+      "password": "<senha>"
     }
     ```
 * **Exemplo de Resposta (JSON) - Sucesso (201 Created):**
@@ -189,8 +145,8 @@ Todas as rotas da API são prefixadas com `/api`.
 * **Corpo da Requisição (JSON):**
     ```json
     {
-      "username": "admin",
-      "password": "senha123"
+      "identifier": "admin",
+      "password": "<senha>"
     }
     ```
 * **Exemplo de Resposta (JSON) - Sucesso (200 OK):**
@@ -261,7 +217,7 @@ Todas as rotas da API são prefixadas com `/api`.
 
 ### Rotas de Autenticação (`/api/auth`) - Complemento
 
-#### `GET /api/auth/logout`
+#### `POST /api/auth/logout`
 * **Descrição:** Encerra a sessão do usuário logado, invalidando seu "crachá" de acesso (cookie).
 * **Protegida?** Não (mas só faz sentido chamar se estiver logado).
 * **Exemplo de Resposta (JSON) - Sucesso (200 OK):**
@@ -290,7 +246,7 @@ Todas as rotas da API são prefixadas com `/api`.
 * **Protegida?** Não.
 * **Corpo da Requisição (JSON):**
     ```json
-    { "email": "usuario_cadastrado@exemplo.com" }
+    { "email": "usuario@example.invalid" }
     ```
 * **Exemplo de Resposta (JSON) - Sucesso (200 OK):** Retorna uma mensagem genérica por segurança.
     ```json
@@ -304,7 +260,7 @@ Todas as rotas da API são prefixadas com `/api`.
     ```json
     {
       "token": "token_secreto_recebido_no_email",
-      "newPassword": "novaSenhaSuperSegura123"
+      "newPassword": "<nova senha>"
     }
     ```
 * **Exemplo de Resposta (JSON) - Sucesso (200 OK):**

@@ -1,18 +1,9 @@
-const mysql = require('mysql2');
+const mysql = require('mysql2/promise');
 
-const connection = mysql.createConnection({
-  host: 'localhost',
-  user: 'root',
-  password: '',
-  database: 'projeto_semaforo_db' 
+module.exports = mysql.createPool({
+  host: process.env.DB_HOST || 'localhost',
+  socketPath: process.env.DB_SOCKET,
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME || 'projeto_semaforo_db'
 });
-
-connection.connect((err) => {
-  if (err) {
-    console.error('--- ERRO AO CONECTAR NO BANCO ---', err.stack);
-    return;
-  }
-  console.log('>>> Conexão com o banco MySQL estabelecida!');
-});
-
-module.exports = connection.promise(); 

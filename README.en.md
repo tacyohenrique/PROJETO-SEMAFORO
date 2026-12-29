@@ -20,6 +20,7 @@ Install Node.js and start MySQL, for example through XAMPP with Apache and MySQL
 ```
 
 ```bash
+    # Follow the database and access setup in README.md first
     # Start the server
     node server.js
 ```
@@ -32,7 +33,9 @@ All endpoints use the `/api` prefix. JSON examples retain the original response 
 
 ### `POST /api/dados-sensor`
 
-Save an ESP32 noise reading. Public. Request and 201 response.
+Requires X-Sensor-Key. See README.md for database migration, SESSION_SECRET, npm run admin and sensor provisioning.
+
+Save an ESP32 noise reading. Request and 201 response.
 
 ```json
     {
@@ -85,11 +88,11 @@ Last 100 readings for one room. Authentication required.
 ```json
     [
       {
-        "amplitude_ruido": 85,
+        "decibeis": 85,
         "data_hora": "2025-10-07T22:10:00.000Z"
       },
       {
-        "amplitude_ruido": 92,
+        "decibeis": 92,
         "data_hora": "2025-10-07T22:09:50.000Z"
       }
     ]
@@ -110,12 +113,13 @@ Room metrics based on the full history. Authentication required.
 
 ### `POST /api/auth/register`
 
-Create an administrator. Request and 201 response.
+Authenticated administrators only. Request and 201 response.
 
 ```json
     {
+      "email": "novo@example.invalid",
       "username": "novo_admin",
-      "password": "senha_forte_123"
+      "password": "<senha>"
     }
 ```
 
@@ -131,8 +135,8 @@ Start a session. Request and success response.
 
 ```json
     {
-      "username": "admin",
-      "password": "senha123"
+      "identifier": "admin",
+      "password": "<senha>"
     }
 ```
 
@@ -195,7 +199,7 @@ Permanently delete a room.
     { "mensagem": "Sala deletada com sucesso." }
 ```
 
-### `GET /api/auth/logout`
+### `POST /api/auth/logout`
 
 Invalidate the session cookie.
 
@@ -224,7 +228,7 @@ Check the active session. Examples show success and HTTP 401.
 Request a reset link by email. The response is generic to protect account privacy.
 
 ```json
-    { "email": "usuario_cadastrado@exemplo.com" }
+    { "email": "usuario@example.invalid" }
 ```
 
 ```json
@@ -238,7 +242,7 @@ Submit the email token and a new password. The server checks validity and expiry
 ```json
     {
       "token": "token_secreto_recebido_no_email",
-      "newPassword": "novaSenhaSuperSegura123"
+      "newPassword": "<nova senha>"
     }
 ```
 
