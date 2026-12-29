@@ -1,12 +1,17 @@
 {
-  "name": "backend---do-zero",
+  "name": "semaforo-sensorial",
   "version": "1.0.0",
-  "description": "",
+  "description": "API do Semáforo Sensorial: recebe o ruído das salas e mostra a situação de cada uma",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
     "test": "node --test",
-    "start": "node server.js"
+    "start": "node server.js",
+    "banco": "node banco/criar.js",
+    "banco:exemplo": "node banco/criar.js --exemplo",
+    "test:banco": "node test/api.integracao.test.js --com-banco",
+    "admin": "node src/primeiroAdmin.js",
+    "sensor": "node src/sensor.js"
   },
   "keywords": [],
   "author": "",
@@ -16,9 +21,7 @@
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "express-session": "^1.18.2",
-    "multer": "^2.0.2",
-    "mysql": "^2.18.1",
     "mysql2": "^3.15.0",
-    "nodemailer": "^7.0.9"
+    "nodemailer": "^11.4.1"
   }
 }

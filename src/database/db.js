@@ -1,18 +1,21 @@
 const mysql = require('mysql2');
+const { banco } = require('../config');
 
-const connection = mysql.createConnection({
-  host: 'localhost',
-  user: 'root',
-  password: '',
-  database: 'projeto_semaforo_db' 
+// O grupo descarta conexão perdida e abre outra na consulta seguinte.
+const conexoes = mysql.createPool({
+  ...banco,
+  connectionLimit: 10,
+  connectTimeout: 5000,
+  timezone: 'Z',
+  // Valor recebido vira sempre texto, nunca pedaço de SQL.
+  stringifyObjects: true
 });
 
-connection.connect((err) => {
-  if (err) {
-    console.error('--- ERRO AO CONECTAR NO BANCO ---', err.stack);
-    return;
-  }
-  console.log('>>> Conexão com o banco MySQL estabelecida!');
+// Horas iguais na API e no banco, qualquer que seja o relógio de cada máquina.
+conexoes.on('connection', conexao => {
+  conexao.query("SET time_zone = '+00:00'", erro => {
+    if (erro) conexao.destroy();
+  });
 });
 
-module.exports = connection.promise(); 
+module.exports = conexoes.promise();

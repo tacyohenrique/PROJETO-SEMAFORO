@@ -1,5 +1,24 @@
+@novoEmail = novo@example.invalid
+@email = admin@example.invalid
+@senha = {{$processEnv SS_PASSWORD}}
+@novaSenha = {{$processEnv SS_NEW_PASSWORD}}
+@token = {{$processEnv SS_RESET_TOKEN}}
+@chave1 = {{$processEnv SS_SENSOR_1}}
+@chave2 = {{$processEnv SS_SENSOR_2}}
+@chave3 = {{$processEnv SS_SENSOR_3}}
+@chave4 = {{$processEnv SS_SENSOR_4}}
+@chave5 = {{$processEnv SS_SENSOR_5}}
+@chave6 = {{$processEnv SS_SENSOR_6}}
+@chave7 = {{$processEnv SS_SENSOR_7}}
+@chave8 = {{$processEnv SS_SENSOR_8}}
+@chave9 = {{$processEnv SS_SENSOR_9}}
+@chave10 = {{$processEnv SS_SENSOR_10}}
+@chave11 = {{$processEnv SS_SENSOR_11}}
+@chave12 = {{$processEnv SS_SENSOR_12}}
+
 ### Enviar dado para a Sala 1
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave1}}
 Content-Type: application/json
 
 {
@@ -9,10 +28,11 @@ Content-Type: application/json
 
 ### Enviar dado para a Sala 2
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave2}}
 Content-Type: application/json
 
 {
-  "salaId": 1,
+  "salaId": 2,
   "decibeis": 82.10
 }
 
@@ -21,6 +41,7 @@ Content-Type: application/json
 ###
 
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave3}}
 Content-Type: application/json
 
 {
@@ -31,6 +52,7 @@ Content-Type: application/json
 ###
 
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave4}}
 Content-Type: application/json
 
 {
@@ -41,6 +63,7 @@ Content-Type: application/json
 ###
 
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave5}}
 Content-Type: application/json
 
 {
@@ -51,6 +74,7 @@ Content-Type: application/json
 ###
 
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave6}}
 Content-Type: application/json
 
 {
@@ -61,6 +85,7 @@ Content-Type: application/json
 ###
 
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave7}}
 Content-Type: application/json
 
 {
@@ -71,6 +96,7 @@ Content-Type: application/json
 ###
 
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave8}}
 Content-Type: application/json
 
 {
@@ -81,6 +107,7 @@ Content-Type: application/json
 ###
 
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave9}}
 Content-Type: application/json
 
 {
@@ -91,6 +118,7 @@ Content-Type: application/json
 ###
 
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave10}}
 Content-Type: application/json
 
 {
@@ -101,6 +129,7 @@ Content-Type: application/json
 ###
 
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave11}}
 Content-Type: application/json
 
 {
@@ -111,6 +140,7 @@ Content-Type: application/json
 ###
 
 POST http://localhost:3000/api/dados-sensor
+X-Sensor-Key: {{chave12}}
 Content-Type: application/json
 
 {
@@ -118,25 +148,24 @@ Content-Type: application/json
   "decibeis": 82.10
 }
 
-### REGISTRAR UM NOVO USUÁRIO
-POST http://localhost:3000/api/auth/register
-Content-Type: application/json
-
-{ "email": "admin123@gmail.com",
-  "username": "admin",
-  "password": "senha123"
-}
-
 ### FAZER LOGIN
 POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
-{ "identifier":"admin",
-  "username": "admin",
-  "password": "senha123"
+{ "identifier":"{{email}}",
+  "password": "{{senha}}"
 }
 
 
+
+### REGISTRAR UM NOVO USUÁRIO (após login)
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{ "email": "{{novoEmail}}",
+  "username": "novo_admin",
+  "password": "{{senha}}"
+}
 
 ### =====================================
 ### PASSO 0: AUTENTICAÇÃO (OBRIGATÓRIO!)
@@ -147,8 +176,8 @@ POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
 {
-  "identifier": "admin",
-  "password": "senha123"
+  "identifier": "{{email}}",
+  "password": "{{senha}}"
 }
 
 
@@ -200,7 +229,7 @@ POST http://localhost:3000/api/auth/forgot-password
 Content-Type: application/json
 
 {
-  "email": "tacyohenrique07@gmail.com"
+  "email": "{{email}}"
 }
 
 
@@ -211,6 +240,6 @@ POST http://localhost:3000/api/auth/reset-password
 Content-Type: application/json
 
 {
-  "token": "6ac3a006d490bbc759b873ec33b8cea3acff3f3fe9d40bf481c485bd1979bb06",
-  "newPassword": "novaSenhaSuperSegura456"
+  "token": "{{token}}",
+  "newPassword": "{{novaSenha}}"
 }
