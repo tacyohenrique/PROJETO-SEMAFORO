@@ -161,7 +161,10 @@ if (!process.argv.includes('--com-banco')) {
     const cookieDeEntrada = entrada.cabecalhos.get('set-cookie');
     assert.match(cookieDeEntrada, /HttpOnly/i);
     assert.match(cookieDeEntrada, /SameSite=Lax/i);
-    assert.match(cookieDeEntrada, /Max-Age=28800/i);
+    const expiraCookie = Date.parse(cookieDeEntrada.match(/Expires=([^;]+)/i)?.[1]);
+    const duracaoCookie = expiraCookie - Date.now();
+    assert.ok(duracaoCookie > 7 * 60 * 60 * 1000 + 59 * 60 * 1000, 'cookie dura quase oito horas');
+    assert.ok(duracaoCookie <= 8 * 60 * 60 * 1000 + 1000, 'cookie não passa de oito horas');
     cookie = cookieDeEntrada.split(';')[0];
     const [[sessao]] = await banco.query(`SELECT s.expira, s.versao, u.versao_sessao
       FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE u.username = ?`, ['equipe']);
