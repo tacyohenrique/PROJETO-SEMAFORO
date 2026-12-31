@@ -55,8 +55,8 @@ Os exemplos usam `curl` no terminal do Linux, do Mac ou no Git Bash. O arquivo `
 | `GET /api/saude` | Não | Diz se a API e o banco respondem |
 | `POST /api/dados-sensor` | X-Sensor-Key | Recebe a leitura do sensor |
 | `GET /api/status-atual` | Não | Situação de cada sala |
-| `GET /api/historico/sala/:salaId` | Sim | Em construção: ainda não responde |
-| `GET /api/analise/sala/:salaId` | Sim | Em construção: ainda não responde |
+| `GET /api/historico/sala/:salaId` | Sim | Últimas 100 leituras, da mais recente para a mais antiga |
+| `GET /api/analise/sala/:salaId` | Sim | Média, pico, leituras acima de 80 dB e período mais agitado |
 | `POST /api/auth/register` | Sim | Cria a conta |
 | `POST /api/auth/login` | Não | Entra |
 | `GET /api/auth/checar-login` | Sim | Mostra quem está na sessão |
@@ -229,7 +229,7 @@ Se a sala já tiver leituras, ela é arquivada: sai das listas e para de receber
 
 ### Histórico e análise
 
-Com login, GET `/api/historico/sala/1` devolve as últimas 100 leituras. GET `/api/analise/sala/1` traz média, pico, contagem acima de 80 dB e o período de seis horas com maior média em UTC. Sala vazia retorna lista vazia ou mensagem. Sala inexistente ou arquivada retorna 404.
+Com login, `GET /api/historico/sala/1` devolve uma lista de até 100 itens `{ "decibeis", "data_hora" }`, da leitura mais recente para a mais antiga. `GET /api/analise/sala/1` devolve `{ "mediaRuido", "picoRuido", "contagemPreocupante", "periodoMaisAgitado" }`; o período é Madrugada, Manhã, Tarde ou Noite, agrupado em faixas de seis horas pelo relógio do banco. Sala sem leituras retorna `[]` no histórico e `{ "mensagem": "Sala sem leituras." }` na análise. Sala inexistente ou arquivada retorna 404.
 
 ### Trocar a senha
 

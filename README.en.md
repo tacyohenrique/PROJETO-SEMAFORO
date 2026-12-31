@@ -55,8 +55,8 @@ The examples use `curl` on Linux, macOS or Git Bash. `cookies.txt` keeps the ses
 | `GET /api/saude` | No | Tells whether the API and the database respond |
 | `POST /api/dados-sensor` | X-Sensor-Key | Receives a sensor reading |
 | `GET /api/status-atual` | No | Status of each room |
-| `GET /api/historico/sala/:salaId` | Yes | Under construction: does not respond yet |
-| `GET /api/analise/sala/:salaId` | Yes | Under construction: does not respond yet |
+| `GET /api/historico/sala/:salaId` | Yes | Last 100 readings, newest first |
+| `GET /api/analise/sala/:salaId` | Yes | Mean, peak, readings above 80 dB and busiest period |
 | `POST /api/auth/register` | Yes | Creates the account |
 | `POST /api/auth/login` | No | Logs in |
 | `GET /api/auth/checar-login` | Yes | Shows who is logged in |
@@ -229,7 +229,7 @@ If the room already has readings, it is archived: it leaves the lists and stops 
 
 ### History and analysis
 
-Authenticated GET requests to `/api/historico/sala/1` return the last 100 readings. `/api/analise/sala/1` reports the mean, peak, readings above 80 dB and the six-hour UTC period with the highest mean. Empty rooms return an empty list or a message. Unknown or archived rooms return 404.
+Authenticated `GET /api/historico/sala/1` returns up to 100 `{ "decibeis", "data_hora" }` items, newest first. `GET /api/analise/sala/1` returns `{ "mediaRuido", "picoRuido", "contagemPreocupante", "periodoMaisAgitado" }`; the period is Madrugada, Manhã, Tarde or Noite, grouped into six-hour ranges using the database clock. Empty rooms return `[]` for history and `{ "mensagem": "Sala sem leituras." }` for analysis. Unknown or archived rooms return 404.
 
 ### Reset the password
 
