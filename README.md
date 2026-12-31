@@ -146,7 +146,17 @@ Na sala que nunca enviou, `id`, `decibeis`, `data_hora` e `segundos_desde_leitur
 
 ### Conta e entrada
 
-Crie o primeiro administrador com `npm run admin` usando ADMIN_EMAIL, ADMIN_USERNAME e ADMIN_PASSWORD no ambiente. Remova as variáveis depois. Use senhas de pelo menos 12 caracteres e até 72 bytes. A sessão dura 8 horas. E-mail ou usuário repetido retorna 409.
+Crie o primeiro administrador em Linux, macOS ou Git Bash. Estes comandos pedem a senha sem colocá-la no histórico do shell:
+
+```bash
+read -r -p "E-mail do administrador: " ADMIN_EMAIL
+read -r -p "Usuário do administrador: " ADMIN_USERNAME
+read -r -s -p "Senha do administrador: " ADMIN_PASSWORD; printf '\n'
+ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_USERNAME="$ADMIN_USERNAME" ADMIN_PASSWORD="$ADMIN_PASSWORD" npm run admin
+unset ADMIN_EMAIL ADMIN_USERNAME ADMIN_PASSWORD
+```
+
+Execute o comando no diretório do projeto, com o banco configurado. Use uma senha de pelo menos 12 caracteres e até 72 bytes. A sessão dura 8 horas. E-mail ou usuário repetido retorna 409.
 
 Entrar. O campo `identifier` aceita o usuário ou o e-mail:
 

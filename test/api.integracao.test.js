@@ -242,9 +242,16 @@ if (!process.argv.includes('--com-banco')) {
   });
 
   test('redefinir senha revoga uma sessão aberta em outro cliente', async () => {
-    const entrada = await pedir('POST', '/api/auth/login', { identifier: 'equipe', password: 'senha-de-teste' });
-    assert.equal(entrada.codigo, 200);
-    cookie = entrada.cabecalhos.get('set-cookie').split(';')[0];
+    const primeiroCliente = await pedir('POST', '/api/auth/login', { identifier: 'equipe', password: 'senha-de-teste' });
+    assert.equal(primeiroCliente.codigo, 200);
+    const cookiePrimeiroCliente = primeiroCliente.cabecalhos.get('set-cookie').split(';')[0];
+    const segundoCliente = await pedir('POST', '/api/auth/login', { identifier: 'equipe', password: 'senha-de-teste' });
+    assert.equal(segundoCliente.codigo, 200);
+    const cookieSegundoCliente = segundoCliente.cabecalhos.get('set-cookie').split(';')[0];
+
+    cookie = cookiePrimeiroCliente;
+    assert.equal((await pedir('GET', '/api/auth/checar-login')).codigo, 200);
+    cookie = cookieSegundoCliente;
     assert.equal((await pedir('GET', '/api/auth/checar-login')).codigo, 200);
 
     const expirado = crypto.randomBytes(32).toString('hex');
@@ -265,6 +272,9 @@ if (!process.argv.includes('--com-banco')) {
     assert.equal((await pedir('POST', '/api/auth/reset-password', {
       token, newPassword: 'outra-senha-nova'
     })).codigo, 400, 'token usado não pode ser reaproveitado');
+    cookie = cookiePrimeiroCliente;
+    assert.equal((await pedir('GET', '/api/auth/checar-login')).codigo, 401);
+    cookie = cookieSegundoCliente;
     assert.equal((await pedir('GET', '/api/auth/checar-login')).codigo, 401);
   });
 }
