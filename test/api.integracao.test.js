@@ -60,6 +60,29 @@ if (!process.argv.includes('--com-banco')) {
     assert.equal(cabecalhos.get('x-powered-by'), null);
   });
 
+  test('API volta a consultar depois que as conexões existentes caem', async () => {
+    const mysql = require('mysql2/promise');
+    const { banco: configBanco } = require('../src/config');
+    const controle = await mysql.createConnection(configBanco);
+    try {
+      const [processos] = await controle.query(
+        'SELECT ID FROM information_schema.PROCESSLIST WHERE DB = ? AND ID <> CONNECTION_ID()',
+        [process.env.BANCO_NOME]
+      );
+      assert.ok(processos.length > 0, 'a API já abriu conexão com o banco');
+      for (const { ID } of processos) {
+        assert.ok(Number.isSafeInteger(Number(ID)), 'ID de conexão numérico');
+        await controle.query(`KILL CONNECTION ${Number(ID)}`);
+      }
+    } finally {
+      await controle.end();
+    }
+
+    const { codigo, json } = await pedir('GET', '/api/saude');
+    assert.equal(codigo, 200);
+    assert.deepEqual(json, { api: 'ok', banco: 'ok' });
+  });
+
   test('situação atual traz as doze salas, com e sem sinal', async () => {
     const { json } = await pedir('GET', '/api/status-atual');
     assert.equal(json.length, 12);
