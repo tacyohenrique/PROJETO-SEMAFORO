@@ -55,8 +55,8 @@ The examples use `curl` on Linux, macOS or Git Bash. `cookies.txt` keeps the ses
 | `GET /api/saude` | No | Tells whether the API and the database respond |
 | `POST /api/dados-sensor` | X-Sensor-Key | Receives a sensor reading |
 | `GET /api/status-atual` | No | Status of each room |
-| `GET /api/historico/sala/:salaId` | Yes | Under construction: does not respond yet |
-| `GET /api/analise/sala/:salaId` | Yes | Under construction: does not respond yet |
+| `GET /api/historico/sala/:salaId` | Yes | Last 100 readings, newest first |
+| `GET /api/analise/sala/:salaId` | Yes | Mean, peak, readings above 80 dB and busiest period |
 | `POST /api/auth/register` | Yes | Creates the account |
 | `POST /api/auth/login` | No | Logs in |
 | `GET /api/auth/checar-login` | Yes | Shows who is logged in |
@@ -146,7 +146,17 @@ For a room that never sent a reading, `id`, `decibeis`, `data_hora` and `segundo
 
 ### Account and login
 
-Create the initial administrator with `npm run admin` using ADMIN_EMAIL, ADMIN_USERNAME and ADMIN_PASSWORD in the environment. Remove them afterward. Passwords need at least 12 characters and at most 72 bytes. Login creates an eight-hour session. Repeated email or username returns 409.
+Create the initial administrator on Linux, macOS or Git Bash. These commands prompt for the password without putting it in shell history:
+
+```bash
+read -r -p "Administrator email: " ADMIN_EMAIL
+read -r -p "Administrator username: " ADMIN_USERNAME
+read -r -s -p "Administrator password: " ADMIN_PASSWORD; printf '\n'
+ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_USERNAME="$ADMIN_USERNAME" ADMIN_PASSWORD="$ADMIN_PASSWORD" npm run admin
+unset ADMIN_EMAIL ADMIN_USERNAME ADMIN_PASSWORD
+```
+
+Run this from the project directory with the database configured. Use a password of at least 12 characters and at most 72 bytes. Login creates an eight-hour session. Repeated email or username returns 409.
 
 Log in. `identifier` accepts the username or the email:
 
@@ -229,7 +239,7 @@ If the room already has readings, it is archived: it leaves the lists and stops 
 
 ### History and analysis
 
-Authenticated GET requests to `/api/historico/sala/1` return the last 100 readings. `/api/analise/sala/1` reports the mean, peak, readings above 80 dB and the six-hour UTC period with the highest mean. Empty rooms return an empty list or a message. Unknown or archived rooms return 404.
+Authenticated `GET /api/historico/sala/1` returns up to 100 `{ "decibeis", "data_hora" }` items, newest first. `GET /api/analise/sala/1` returns `{ "mediaRuido", "picoRuido", "contagemPreocupante", "periodoMaisAgitado" }`; the period is Madrugada, Manhã, Tarde or Noite, grouped into six-hour ranges using the database clock. Empty rooms return `[]` for history and `{ "mensagem": "Sala sem leituras." }` for analysis. Unknown or archived rooms return 404.
 
 ### Reset the password
 

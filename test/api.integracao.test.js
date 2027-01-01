@@ -9,6 +9,7 @@ if (!process.argv.includes('--com-banco')) {
   process.env.BANCO_NOME = `semaforo_teste_${process.pid}`;
   const bcrypt = require('bcrypt');
   const crypto = require('node:crypto');
+  const { execFileSync } = require('node:child_process');
   process.env.SESSION_SECRET = crypto.randomBytes(32).toString('hex');
   const chave = crypto.randomBytes(32).toString('hex');
   const criar = require('../banco/criar');
@@ -59,6 +60,29 @@ if (!process.argv.includes('--com-banco')) {
     assert.equal(cabecalhos.get('x-powered-by'), null);
   });
 
+  test('API volta a consultar depois que as conexões existentes caem', async () => {
+    const mysql = require('mysql2/promise');
+    const { banco: configBanco } = require('../src/config');
+    const controle = await mysql.createConnection(configBanco);
+    try {
+      const [processos] = await controle.query(
+        'SELECT ID FROM information_schema.PROCESSLIST WHERE DB = ? AND ID <> CONNECTION_ID()',
+        [process.env.BANCO_NOME]
+      );
+      assert.ok(processos.length > 0, 'a API já abriu conexão com o banco');
+      for (const { ID } of processos) {
+        assert.ok(Number.isSafeInteger(Number(ID)), 'ID de conexão numérico');
+        await controle.query(`KILL CONNECTION ${Number(ID)}`);
+      }
+    } finally {
+      await controle.end();
+    }
+
+    const { codigo, json } = await pedir('GET', '/api/saude');
+    assert.equal(codigo, 200);
+    assert.deepEqual(json, { api: 'ok', banco: 'ok' });
+  });
+
   test('situação atual traz as doze salas, com e sem sinal', async () => {
     const { json } = await pedir('GET', '/api/status-atual');
     assert.equal(json.length, 12);
@@ -89,6 +113,29 @@ if (!process.argv.includes('--com-banco')) {
     const { json } = await pedir('GET', '/api/status-atual');
     assert.equal(json[11].status, 'Moderado');
     assert.equal(json[11].decibeis, '75.25');
+  });
+
+  test('chave pertence a uma sala e a rotação invalida a anterior', async () => {
+    const contarSala = async salaId => (await banco.query(
+      'SELECT COUNT(*) AS total FROM leituras_som WHERE sala_id = ?', [salaId]
+    ))[0][0].total;
+    const antesSala12 = await contarSala(12);
+    const chaveSala1 = 'chave-da-sala-1';
+    await banco.query("INSERT INTO sensores VALUES ('sala-1', 1, UNHEX(SHA2(?,256)))", [chaveSala1]);
+
+    const enviar = (key, salaId) => pedir('POST', '/api/dados-sensor',
+      { salaId, decibeis: 60 },
+      { headers: { 'Content-Type': 'application/json', 'X-Sensor-Key': key } });
+    assert.equal((await enviar(chaveSala1, 12)).codigo, 401, 'a chave de outra sala não autoriza escrita');
+    assert.equal(await contarSala(12), antesSala12, 'chave de outra sala não grava');
+
+    const novaChave = execFileSync(process.execPath, ['src/sensor.js', 'a', '12'], {
+      cwd: process.cwd(), env: process.env, encoding: 'utf8'
+    }).trim();
+    assert.match(novaChave, /^[a-f0-9]{64}$/);
+    assert.equal((await enviar(chave, 12)).codigo, 401, 'a chave antiga deixa de funcionar');
+    assert.equal((await enviar(novaChave, 12)).codigo, 201, 'a chave nova passa a funcionar');
+    assert.equal(await contarSala(12), antesSala12 + 1);
   });
 
   test('erros saem em JSON, sem detalhe interno', async () => {
@@ -129,9 +176,24 @@ if (!process.argv.includes('--com-banco')) {
 
   test('salas: criar, editar, arquivar e apagar', async () => {
     assert.equal((await pedir('GET', '/api/salas')).codigo, 401);
+    const semSessao = await pedir('GET', '/api/auth/checar-login');
+    assert.equal(semSessao.codigo, 401);
+    assert.equal(semSessao.cabecalhos.get('set-cookie'), null, 'visitante não recebe cookie de sessão');
     const entrada = await pedir('POST', '/api/auth/login', { identifier: 'equipe', password: 'senha-de-teste' });
     assert.equal(entrada.codigo, 200);
-    cookie = entrada.cabecalhos.get('set-cookie').split(';')[0];
+    const cookieDeEntrada = entrada.cabecalhos.get('set-cookie');
+    assert.match(cookieDeEntrada, /HttpOnly/i);
+    assert.match(cookieDeEntrada, /SameSite=Lax/i);
+    const expiraCookie = Date.parse(cookieDeEntrada.match(/Expires=([^;]+)/i)?.[1]);
+    const duracaoCookie = expiraCookie - Date.now();
+    assert.ok(duracaoCookie > 7 * 60 * 60 * 1000 + 59 * 60 * 1000, 'cookie dura quase oito horas');
+    assert.ok(duracaoCookie <= 8 * 60 * 60 * 1000 + 1000, 'cookie não passa de oito horas');
+    cookie = cookieDeEntrada.split(';')[0];
+    const [[sessao]] = await banco.query(`SELECT s.expira, s.versao, u.versao_sessao
+      FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE u.username = ?`, ['equipe']);
+    assert.ok(sessao, 'sessão foi persistida no MySQL');
+    assert.ok(new Date(sessao.expira).getTime() > Date.now(), 'sessão expira no futuro');
+    assert.equal(sessao.versao, sessao.versao_sessao);
     assert.equal((await pedir('GET', '/api/historico/sala/12')).codigo, 200);
     assert.equal((await pedir('GET', '/api/analise/sala/12')).json.picoRuido, 75.25);
     assert.equal((await pedir('GET', '/api/analise/sala/999')).codigo, 404);
@@ -165,11 +227,54 @@ if (!process.argv.includes('--com-banco')) {
     assert.equal((await pedir('POST', '/api/dados-sensor', { salaId: 1, decibeis: 60 })).codigo, 401);
     const [[{ total }]] = await banco.query('SELECT COUNT(*) AS total FROM leituras_som WHERE sala_id = 1');
     assert.equal(total, 2, 'as leituras da sala arquivada continuam');
+    const saida = await pedir('POST', '/api/auth/logout');
+    assert.equal(saida.codigo, 200);
+    assert.match(saida.cabecalhos.get('set-cookie'), /connect\.sid=;.*Expires=/i);
+    assert.equal((await banco.query(`SELECT s.sid FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
+      WHERE u.username = ?`, ['equipe']))[0].length, 0, 'logout remove a sessão persistida');
+    assert.equal((await pedir('GET', '/api/auth/checar-login')).codigo, 401);
   });
 
   test('banco com a tabela antiga de salas ganha a coluna nova', async () => {
     await banco.query('ALTER TABLE salas DROP COLUMN arquivada_em');
     await criar({ exemplo: false });
     assert.equal((await pedir('GET', '/api/status-atual')).codigo, 200);
+  });
+
+  test('redefinir senha revoga uma sessão aberta em outro cliente', async () => {
+    const primeiroCliente = await pedir('POST', '/api/auth/login', { identifier: 'equipe', password: 'senha-de-teste' });
+    assert.equal(primeiroCliente.codigo, 200);
+    const cookiePrimeiroCliente = primeiroCliente.cabecalhos.get('set-cookie').split(';')[0];
+    const segundoCliente = await pedir('POST', '/api/auth/login', { identifier: 'equipe', password: 'senha-de-teste' });
+    assert.equal(segundoCliente.codigo, 200);
+    const cookieSegundoCliente = segundoCliente.cabecalhos.get('set-cookie').split(';')[0];
+
+    cookie = cookiePrimeiroCliente;
+    assert.equal((await pedir('GET', '/api/auth/checar-login')).codigo, 200);
+    cookie = cookieSegundoCliente;
+    assert.equal((await pedir('GET', '/api/auth/checar-login')).codigo, 200);
+
+    const expirado = crypto.randomBytes(32).toString('hex');
+    await banco.query(`UPDATE usuarios SET reset_token = ?, reset_token_expires = DATE_SUB(NOW(), INTERVAL 1 SECOND)
+      WHERE username = ?`, [crypto.createHash('sha256').update(expirado).digest('hex'), 'equipe']);
+    assert.equal((await pedir('POST', '/api/auth/reset-password', {
+      token: expirado, newPassword: 'senha-nova-de-teste'
+    })).codigo, 400, 'token expirado não redefine a senha');
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const hash = crypto.createHash('sha256').update(token).digest('hex');
+    await banco.query(`UPDATE usuarios SET reset_token = ?, reset_token_expires = DATE_ADD(NOW(), INTERVAL 1 HOUR)
+      WHERE username = ?`, [hash, 'equipe']);
+    const troca = await pedir('POST', '/api/auth/reset-password', {
+      token, newPassword: 'senha-nova-de-teste'
+    });
+    assert.equal(troca.codigo, 200);
+    assert.equal((await pedir('POST', '/api/auth/reset-password', {
+      token, newPassword: 'outra-senha-nova'
+    })).codigo, 400, 'token usado não pode ser reaproveitado');
+    cookie = cookiePrimeiroCliente;
+    assert.equal((await pedir('GET', '/api/auth/checar-login')).codigo, 401);
+    cookie = cookieSegundoCliente;
+    assert.equal((await pedir('GET', '/api/auth/checar-login')).codigo, 401);
   });
 }

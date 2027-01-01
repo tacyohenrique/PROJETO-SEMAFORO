@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const caminho = require.resolve('../src/database/db');
 const banco = { query: test.mock.fn() };
 require.cache[caminho] = { exports: banco };
-const { buscarStatusAtual, salvarDados } = require('../src/controllers/sensorController');
+const { buscarStatusAtual, buscarHistoricoSala, gerarAnaliseSala, salvarDados } = require('../src/controllers/sensorController');
 delete require.cache[caminho];
 
 function novaResposta() {
@@ -34,6 +34,55 @@ test('retorna uma lista vazia se ainda não há leituras', async () => {
   const resposta = await consultar(async () => [[]]);
   assert.equal(resposta.code, 200);
   assert.deepEqual(resposta.body, []);
+});
+
+test('histórico devolve as linhas retornadas e limita a consulta a 100', async () => {
+  const leituras = [{ decibeis: '72.00', data_hora: '2026-12-31 12:00:00' }];
+  let consultaHistorico;
+  banco.query.mock.mockImplementation(async sql => {
+    if (sql.includes('SELECT id FROM salas')) return [[{ id: 1 }]];
+    consultaHistorico = sql;
+    return [leituras];
+  });
+  const resposta = novaResposta();
+  await buscarHistoricoSala({ params: { salaId: '1' } }, resposta);
+  assert.match(consultaHistorico, /ORDER BY data_hora DESC, id DESC LIMIT 100/);
+  assert.deepEqual(resposta.body, leituras);
+});
+
+test('análise combina períodos e devolve os campos documentados', async () => {
+  banco.query.mock.mockImplementation(async sql => {
+    if (sql.includes('SELECT id FROM salas')) return [[{ id: 1 }]];
+    return [[
+      { media: '70', soma: '140', quantidade: 2, pico: '85', acima: '1', periodo: 'Manhã' },
+      { media: '50', soma: '50', quantidade: 1, pico: '50', acima: '0', periodo: 'Tarde' }
+    ]];
+  });
+  const resposta = novaResposta();
+  await gerarAnaliseSala({ params: { salaId: '1' } }, resposta);
+  assert.deepEqual(resposta.body, {
+    mediaRuido: '63.333333333333336',
+    picoRuido: 85,
+    contagemPreocupante: 1,
+    periodoMaisAgitado: 'Manhã'
+  });
+});
+
+test('histórico de sala inexistente responde 404 sem consultar leituras', async () => {
+  let consultas = 0;
+  banco.query.mock.mockImplementation(async () => { consultas++; return [[]]; });
+  const resposta = novaResposta();
+  await buscarHistoricoSala({ params: { salaId: '999' } }, resposta);
+  assert.equal(resposta.code, 404);
+  assert.deepEqual(resposta.body, { mensagem: 'Sala inexistente.' });
+  assert.equal(consultas, 1);
+});
+
+test('análise de sala vazia devolve mensagem clara', async () => {
+  banco.query.mock.mockImplementation(async sql => sql.includes('SELECT id FROM salas') ? [[{ id: 1 }]] : [[]]);
+  const resposta = novaResposta();
+  await gerarAnaliseSala({ params: { salaId: '1' } }, resposta);
+  assert.deepEqual(resposta.body, { mensagem: 'Sala sem leituras.' });
 });
 
 test('avisa quando a consulta falha', async t => {

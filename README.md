@@ -55,8 +55,8 @@ Os exemplos usam `curl` no terminal do Linux, do Mac ou no Git Bash. O arquivo `
 | `GET /api/saude` | Não | Diz se a API e o banco respondem |
 | `POST /api/dados-sensor` | X-Sensor-Key | Recebe a leitura do sensor |
 | `GET /api/status-atual` | Não | Situação de cada sala |
-| `GET /api/historico/sala/:salaId` | Sim | Em construção: ainda não responde |
-| `GET /api/analise/sala/:salaId` | Sim | Em construção: ainda não responde |
+| `GET /api/historico/sala/:salaId` | Sim | Últimas 100 leituras, da mais recente para a mais antiga |
+| `GET /api/analise/sala/:salaId` | Sim | Média, pico, leituras acima de 80 dB e período mais agitado |
 | `POST /api/auth/register` | Sim | Cria a conta |
 | `POST /api/auth/login` | Não | Entra |
 | `GET /api/auth/checar-login` | Sim | Mostra quem está na sessão |
@@ -146,7 +146,17 @@ Na sala que nunca enviou, `id`, `decibeis`, `data_hora` e `segundos_desde_leitur
 
 ### Conta e entrada
 
-Crie o primeiro administrador com `npm run admin` usando ADMIN_EMAIL, ADMIN_USERNAME e ADMIN_PASSWORD no ambiente. Remova as variáveis depois. Use senhas de pelo menos 12 caracteres e até 72 bytes. A sessão dura 8 horas. E-mail ou usuário repetido retorna 409.
+Crie o primeiro administrador em Linux, macOS ou Git Bash. Estes comandos pedem a senha sem colocá-la no histórico do shell:
+
+```bash
+read -r -p "E-mail do administrador: " ADMIN_EMAIL
+read -r -p "Usuário do administrador: " ADMIN_USERNAME
+read -r -s -p "Senha do administrador: " ADMIN_PASSWORD; printf '\n'
+ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_USERNAME="$ADMIN_USERNAME" ADMIN_PASSWORD="$ADMIN_PASSWORD" npm run admin
+unset ADMIN_EMAIL ADMIN_USERNAME ADMIN_PASSWORD
+```
+
+Execute o comando no diretório do projeto, com o banco configurado. Use uma senha de pelo menos 12 caracteres e até 72 bytes. A sessão dura 8 horas. E-mail ou usuário repetido retorna 409.
 
 Entrar. O campo `identifier` aceita o usuário ou o e-mail:
 
@@ -229,7 +239,7 @@ Se a sala já tiver leituras, ela é arquivada: sai das listas e para de receber
 
 ### Histórico e análise
 
-Com login, GET `/api/historico/sala/1` devolve as últimas 100 leituras. GET `/api/analise/sala/1` traz média, pico, contagem acima de 80 dB e o período de seis horas com maior média em UTC. Sala vazia retorna lista vazia ou mensagem. Sala inexistente ou arquivada retorna 404.
+Com login, `GET /api/historico/sala/1` devolve uma lista de até 100 itens `{ "decibeis", "data_hora" }`, da leitura mais recente para a mais antiga. `GET /api/analise/sala/1` devolve `{ "mediaRuido", "picoRuido", "contagemPreocupante", "periodoMaisAgitado" }`; o período é Madrugada, Manhã, Tarde ou Noite, agrupado em faixas de seis horas pelo relógio do banco. Sala sem leituras retorna `[]` no histórico e `{ "mensagem": "Sala sem leituras." }` na análise. Sala inexistente ou arquivada retorna 404.
 
 ### Trocar a senha
 
